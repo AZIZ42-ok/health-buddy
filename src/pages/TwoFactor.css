@@ -1,0 +1,86 @@
+.hb-two-factor-setup,
+.hb-two-factor-disable {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+
+.hb-two-factor-setup ol {
+  padding-left: 22px;
+  color: #475569;
+  line-height: 1.7;
+}
+
+.hb-two-factor-setup img {
+  width: 220px;
+  height: 220px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #dbe5e1;
+  border-radius: 10px;
+}
+
+.hb-two-factor-manual,
+.hb-two-factor-setup label,
+.hb-two-factor-disable label {
+  color: #475569;
+  font-size: 14px;
+}
+
+.hb-two-factor-setup code {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.hb-two-factor-setup form {
+  display: grid;
+  width: min(100%, 360px);
+  gap: 10px;
+}
+
+.hb-two-factor-setup input,
+.hb-two-factor-disable input {
+  width: min(100%, 320px);
+  padding: 11px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.hb-two-factor-button {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #0f9d7a;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.hb-two-factor-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.hb-two-factor-error,
+.hb-two-factor-success {
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.hb-two-factor-error {
+  color: #b91c1c;
+}
+
+.hb-two-factor-success {
+  color: #047857;
+}
+
+.hb-two-factor-disable {
+  width: min(100%, 360px);
+}
