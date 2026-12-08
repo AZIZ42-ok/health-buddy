@@ -95,10 +95,10 @@ function AboutUs() {
           <div className="hb-feature">
             <span>🩹</span>
             <div>
-              <h4>First Aid Guidance</h4>
+              <h4>General Health Guidance</h4>
               <p>
-                Access approved first-aid information for
-                common health incidents.
+                Explore general information and practical self-care for
+                common health concerns.
               </p>
             </div>
           </div>
@@ -106,10 +106,10 @@ function AboutUs() {
           <div className="hb-feature">
             <span>🏥</span>
             <div>
-              <h4>Hospital Recommendations</h4>
+              <h4>When to Seek Care</h4>
               <p>
-                Receive guidance on seeking appropriate
-                healthcare services when necessary.
+                Learn about warning signs that may need assessment by a
+                qualified healthcare professional.
               </p>
             </div>
           </div>
@@ -119,7 +119,7 @@ function AboutUs() {
       <section className="hb-disclaimer">
         <h3>⚠️ Important Health Notice</h3>
         <p>
-          Healthy Buddy provides preliminary health information
+          Health Buddy provides general health information
           and guidance. It is not a replacement for professional
           medical diagnosis, treatment or emergency services.
           Always consult a qualified healthcare professional

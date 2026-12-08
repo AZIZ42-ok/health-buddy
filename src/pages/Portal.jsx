@@ -77,8 +77,8 @@ function Portal() {
               <span className="option-label">PERSONAL HEALTH</span>
               <h2>For Me</h2>
               <p>
-                I want to understand my symptoms and receive
-                personalized first-aid guidance.
+                I want general health information about my symptoms and
+                practical guidance for next steps.
               </p>
             </div>
 

@@ -38,7 +38,7 @@ function AppRoutes() {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
 
-      {/* Public diagnosis dashboard */}
+      {/* Public health guidance dashboard */}
       <Route path="/dashboard" element={<Dashboard />} />
 
       {/* Protected pages */}

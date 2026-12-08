@@ -18,15 +18,15 @@ function Landing() {
       </header>
 
       <section className="landing-hero">
-        <h1>Your first-aid health assistant</h1>
+        <h1>Your health information companion</h1>
 
         <p>
-          Tell Health Buddy your symptoms and get likely causes and simple
-          first-aid advice before you go to the hospital.
+          Describe what you are experiencing to get general health information,
+          practical self-care guidance, and signs that may need urgent care.
         </p>
 
         <Link to="/dashboard" className="hero-btn">
-          Get Diagnosed →
+          Get health guidance →
         </Link>
       </section>
 
@@ -38,20 +38,22 @@ function Landing() {
 
         <div className="feature">
           <h3>Get guidance</h3>
-          <p>See possible conditions and first-aid steps you can take now.</p>
+          <p>
+            Explore general information and practical steps for common concerns.
+          </p>
         </div>
 
         <div className="feature">
-          <h3>Emergency alerts</h3>
+          <h3>Urgent warning signs</h3>
           <p>
-            If symptoms look serious, we tell you to contact a doctor.
+            Learn when symptoms may need urgent professional attention.
           </p>
         </div>
       </section>
 
       <footer className="landing-footer">
-        Health Buddy gives general guidance only and is not a replacement for
-        a doctor. In an emergency, contact a medical professional immediately.
+        Health Buddy does not diagnose or replace a healthcare professional.
+        In an emergency, contact local emergency services immediately.
       </footer>
     </div>
   );
