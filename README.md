@@ -26,6 +26,20 @@ Email verification is required for new accounts. Configure `SMTP_HOST`,
 frontend's public base URL so verification links return to your deployed app.
 Verification links expire after 24 hours. Existing accounts remain verified.
 
+## Offline access and conversation sync
+
+After the app has loaded online, its application shell and static assets are
+cached so it can reopen without a connection. The AI API is never cached.
+When offline, Health Buddy can answer questions covered by its built-in local
+health guide; other questions require a connection. Guidance is general
+information and is not a diagnosis or a replacement for medical care.
+
+Signed-in conversations are cached in this browser's IndexedDB. New messages
+and deletions made while offline are queued and synced after connectivity
+returns. Keep the same account signed in to sync them. Guest conversations are
+temporary and are not cached. Conversation data is stored on the device, so
+avoid using offline mode on a shared or untrusted device.
+
 ## Authentication API
 
 - `POST /api/auth/signup` accepts `{ "name", "email", "password" }`.

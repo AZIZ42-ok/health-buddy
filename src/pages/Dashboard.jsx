@@ -21,6 +21,11 @@ import {
 
 import { clearAuth, getAuthItem } from "../auth";
 import api from "../api";
+import {
+  readConversationCache,
+  writeConversationCache,
+} from "../conversationCache";
+import { getOfflineHealthGuidance } from "../../utils/offlineHealthService.js";
 import "./Dashboard.css";
 
 const GUEST_LIMIT = 5;
@@ -44,6 +49,19 @@ function normalizeChat(chat) {
   };
 }
 
+function getSelectedCountry() {
+  try {
+    const settings = JSON.parse(
+      localStorage.getItem("healthyBuddySettings") || "{}"
+    );
+    return typeof settings.country === "string"
+      ? settings.country
+      : "Cameroon";
+  } catch {
+    return "Cameroon";
+  }
+}
+
 function Dashboard() {
   const navigate = useNavigate();
 
@@ -52,9 +70,15 @@ function Dashboard() {
   const textareaRef = useRef(null);
   const abortControllerRef = useRef(null);
   const activeRequestRef = useRef(null);
+  const syncInProgressRef = useRef(false);
+  const syncRetryTimeoutRef = useRef(null);
+  const cacheWriteRef = useRef(Promise.resolve());
 
   const token = getAuthItem("token");
   const isGuest = !token;
+  const email = isGuest
+    ? null
+    : getAuthItem("email")?.trim().toLowerCase();
 
   const name = isGuest
     ? "Guest"
@@ -64,10 +88,17 @@ function Dashboard() {
 
   const [chats, setChats] = useState(() => [createChat()]);
   const [activeChatId, setActiveChatId] = useState(null);
+  const [pendingDeleteIds, setPendingDeleteIds] = useState([]);
+  const [syncRetryCount, setSyncRetryCount] = useState(0);
+  const [cacheLoaded, setCacheLoaded] = useState(isGuest);
+  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
+  const chatsRef = useRef(chats);
+  const pendingDeleteIdsRef = useRef(pendingDeleteIds);
 
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [usedOfflineGuide, setUsedOfflineGuide] = useState(false);
   const [search, setSearch] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [attachment, setAttachment] = useState(null);
@@ -81,15 +112,9 @@ function Dashboard() {
   const activeChat =
     chats.find((chat) => chat.id === activeChatId) || chats[0];
 
-  // Load conversations from MongoDB.
+  // Load the local cache first, then reconcile it with the server.
   useEffect(() => {
     if (isGuest) {
-      const guestChat = createChat();
-
-      setChats([guestChat]);
-      setActiveChatId(guestChat.id);
-      setHistoryLoading(false);
-
       return;
     }
 
@@ -97,6 +122,38 @@ function Dashboard() {
 
     const loadConversations = async () => {
       setHistoryLoading(true);
+      setCacheLoaded(false);
+
+      let cachedConversations = { chats: [], deletedIds: [] };
+
+      try {
+        cachedConversations = await readConversationCache(email);
+      } catch (cacheError) {
+        console.error(
+          "Reading offline conversations failed:",
+          cacheError.message
+        );
+        setError("Unable to read saved conversations from this device.");
+      }
+
+      if (cancelled) return;
+
+      setPendingDeleteIds(cachedConversations.deletedIds);
+
+      if (cachedConversations.chats.length > 0) {
+        setChats(cachedConversations.chats);
+        setActiveChatId(cachedConversations.chats[0].id);
+      } else {
+        const newChat = createChat();
+        setChats([newChat]);
+        setActiveChatId(newChat.id);
+      }
+
+      if (!navigator.onLine) {
+        setHistoryLoading(false);
+        setCacheLoaded(true);
+        return;
+      }
 
       try {
         const response = await api.get("/conversations", {
@@ -110,10 +167,22 @@ function Dashboard() {
         const savedChats = (
           response.data.conversations || []
         ).map(normalizeChat);
+        const deletedIds = new Set(cachedConversations.deletedIds);
+        const pendingChats = cachedConversations.chats.filter(
+          (chat) => chat.pendingSync || chat.id.startsWith("draft-")
+        );
+        const pendingIds = new Set(pendingChats.map((chat) => chat.id));
+        const mergedChats = [
+          ...pendingChats.filter((chat) => !deletedIds.has(chat.id)),
+          ...savedChats.filter(
+            (chat) =>
+              !deletedIds.has(chat.id) && !pendingIds.has(chat.id)
+          ),
+        ];
 
-        if (savedChats.length > 0) {
-          setChats(savedChats);
-          setActiveChatId(savedChats[0].id);
+        if (mergedChats.length > 0) {
+          setChats(mergedChats);
+          setActiveChatId(mergedChats[0].id);
         } else {
           const newChat = createChat();
 
@@ -123,7 +192,10 @@ function Dashboard() {
       } catch (err) {
         if (cancelled) return;
 
-        console.error("Loading conversations error:", err);
+        console.error(
+          "Loading conversations failed:",
+          err.response?.status || err.message
+        );
 
         if (err.response?.status === 401) {
           clearAuth();
@@ -131,17 +203,17 @@ function Dashboard() {
           return;
         }
 
-        setError(
-          "Unable to load your saved conversations. Please refresh the page."
-        );
-
-        const newChat = createChat();
-
-        setChats([newChat]);
-        setActiveChatId(newChat.id);
+        if (cachedConversations.chats.length === 0) {
+          setError(
+            "Unable to load saved conversations. Check your connection and try again."
+          );
+        } else {
+          setError("Showing saved conversations from this device.");
+        }
       } finally {
         if (!cancelled) {
           setHistoryLoading(false);
+          setCacheLoaded(true);
         }
       }
     };
@@ -151,7 +223,180 @@ function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, [token, isGuest, navigate]);
+  }, [token, isGuest, email, navigate]);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    chatsRef.current = chats;
+  }, [chats]);
+
+  useEffect(() => {
+    pendingDeleteIdsRef.current = pendingDeleteIds;
+  }, [pendingDeleteIds]);
+
+  useEffect(() => {
+    if (isGuest || !email || !cacheLoaded) return;
+
+    cacheWriteRef.current = cacheWriteRef.current
+      .then(() =>
+        writeConversationCache(email, chats, pendingDeleteIds)
+      )
+      .catch((cacheError) => {
+        console.error(
+          "Saving offline conversations failed:",
+          cacheError.message
+        );
+        setError("Unable to save conversations for offline use.");
+      });
+  }, [chats, pendingDeleteIds, cacheLoaded, email, isGuest]);
+
+  const pendingSyncCount =
+    chats.filter((chat) => chat.pendingSync).length +
+    pendingDeleteIds.length;
+
+  useEffect(() => {
+    if (
+      isGuest ||
+      !email ||
+      !cacheLoaded ||
+      !isOnline ||
+      pendingSyncCount === 0 ||
+      syncInProgressRef.current
+    ) {
+      return;
+    }
+
+    syncInProgressRef.current = true;
+    window.clearTimeout(syncRetryTimeoutRef.current);
+    syncRetryTimeoutRef.current = null;
+
+    const synchronizeConversations = async () => {
+      const processedChatIds = new Set();
+
+      try {
+        while (navigator.onLine) {
+          const deletedId = pendingDeleteIdsRef.current[0];
+
+          if (deletedId) {
+            try {
+              await api.delete(`/conversations/${deletedId}`, {
+                headers: { Authorization: `Bearer ${token}` },
+              });
+            } catch (deleteError) {
+              if (deleteError.response?.status !== 404) {
+                throw deleteError;
+              }
+            }
+
+            setPendingDeleteIds((currentIds) =>
+              currentIds.filter((id) => id !== deletedId)
+            );
+            continue;
+          }
+
+          const chat = chatsRef.current.find(
+            (item) =>
+              item.pendingSync && !processedChatIds.has(item.id)
+          );
+
+          if (!chat) break;
+
+          const headers = { Authorization: `Bearer ${token}` };
+          const response = chat.id.startsWith("draft-")
+            ? await api.post(
+                "/conversations",
+                {
+                  title: chat.title,
+                  messages: chat.messages,
+                  clientId: chat.id,
+                },
+                { headers }
+              )
+            : await api.put(
+                `/conversations/${chat.id}`,
+                { title: chat.title, messages: chat.messages },
+                { headers }
+              );
+          const savedConversation = response.data.conversation;
+          const savedId = savedConversation._id || chat.id;
+
+          processedChatIds.add(chat.id);
+          processedChatIds.add(savedId);
+          setChats((currentChats) =>
+            currentChats.map((currentChat) =>
+              currentChat.id === chat.id
+                ? {
+                    ...currentChat,
+                    id: savedId,
+                    title: savedConversation.title || currentChat.title,
+                    updatedAt:
+                      savedConversation.updatedAt ||
+                      currentChat.updatedAt,
+                    pendingSync:
+                      currentChat.updatedAt !== chat.updatedAt,
+                  }
+                : currentChat
+            )
+          );
+          setActiveChatId((currentId) =>
+            currentId === chat.id ? savedId : currentId
+          );
+        }
+
+        window.clearTimeout(syncRetryTimeoutRef.current);
+        syncRetryTimeoutRef.current = null;
+      } catch (syncError) {
+        console.error(
+          "Synchronizing conversations failed:",
+          syncError.response?.status || syncError.message
+        );
+        setError(
+          syncError.response?.data?.message ||
+            "Some conversations are saved on this device and will sync when the connection is available."
+        );
+
+        const canRetry =
+          !syncError.response ||
+          syncError.response.status >= 500 ||
+          syncError.response.status === 429;
+
+        if (canRetry && !syncRetryTimeoutRef.current) {
+          syncRetryTimeoutRef.current = window.setTimeout(() => {
+            syncRetryTimeoutRef.current = null;
+
+            if (navigator.onLine) {
+              setSyncRetryCount((count) => count + 1);
+            }
+          }, 15000);
+        }
+      } finally {
+        syncInProgressRef.current = false;
+      }
+    };
+
+    synchronizeConversations();
+  }, [
+    isOnline,
+    isGuest,
+    email,
+    cacheLoaded,
+    pendingSyncCount,
+    pendingDeleteIds,
+    token,
+    syncRetryCount,
+  ]);
 
   // Scroll to the latest message.
   useEffect(() => {
@@ -174,6 +419,7 @@ function Dashboard() {
   useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
+      window.clearTimeout(syncRetryTimeoutRef.current);
     };
   }, []);
 
@@ -231,12 +477,34 @@ function Dashboard() {
     if (!confirmed) return;
 
     try {
+      let queueDelete = false;
+
       if (!chat.id.startsWith("draft-")) {
-        await api.delete(`/conversations/${chat.id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        if (!navigator.onLine) {
+          queueDelete = true;
+        } else {
+          try {
+            await api.delete(`/conversations/${chat.id}`, {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            });
+          } catch (deleteError) {
+            if (deleteError.response) {
+              throw deleteError;
+            }
+
+            queueDelete = true;
+          }
+        }
+      }
+
+      if (queueDelete) {
+        setPendingDeleteIds((currentIds) =>
+          currentIds.includes(chat.id)
+            ? currentIds
+            : [...currentIds, chat.id]
+        );
       }
 
       const remainingChats = chats.filter(
@@ -258,7 +526,10 @@ function Dashboard() {
 
       setError("");
     } catch (err) {
-      console.error("Delete conversation error:", err);
+      console.error(
+        "Delete conversation failed:",
+        err.response?.status || err.message
+      );
 
       setError(
         err.response?.data?.message ||
@@ -338,26 +609,50 @@ function Dashboard() {
 
     try {
       const conversation = updatedMessages.slice(-12);
+      const requestData = {
+        messages: conversation,
+        country: getSelectedCountry(),
+      };
+      let response;
 
-      const response = await api.post(
-  "/ai-doctor/ask",
-  {
-    messages: conversation,
-    country:
-      JSON.parse(localStorage.getItem("healthyBuddySettings") || "{}")
-        .country || "Cameroon",
-  },
-        {
-          signal: controller.signal,
-          headers: token
-            ? {
-                Authorization: `Bearer ${token}`,
-              }
-            : {},
+      if (!navigator.onLine) {
+        const answer = getOfflineHealthGuidance(conversation);
+
+        if (!answer) {
+          throw new Error(
+            "This question is not in the offline health guide. Reconnect to get more guidance."
+          );
         }
-      );
+
+        response = { data: { answer, source: "offline" } };
+      } else {
+        try {
+          response = await api.post("/ai-doctor/ask", requestData, {
+            signal: controller.signal,
+            headers: token
+              ? {
+                  Authorization: `Bearer ${token}`,
+                }
+              : {},
+          });
+        } catch (requestError) {
+          const canUseOfflineGuide =
+            !requestError.response || requestError.response.status >= 500;
+          const answer = canUseOfflineGuide
+            ? getOfflineHealthGuidance(conversation)
+            : null;
+
+          if (!answer) {
+            throw requestError;
+          }
+
+          response = { data: { answer, source: "offline" } };
+        }
+      }
 
       if (activeRequestRef.current !== requestId) return;
+
+      setUsedOfflineGuide(response.data.source === "offline");
 
       const assistantMessage = {
         role: "assistant",
@@ -368,6 +663,7 @@ function Dashboard() {
         ...updatedChat,
         messages: [...updatedMessages, assistantMessage],
         updatedAt: new Date().toISOString(),
+        pendingSync: !isGuest,
       };
 
       setChats((previous) =>
@@ -375,67 +671,6 @@ function Dashboard() {
           chat.id === updatedChat.id ? completedChat : chat
         )
       );
-
-      // Save registered users' conversations in MongoDB.
-      if (!isGuest) {
-        try {
-          const headers = {
-            Authorization: `Bearer ${token}`,
-          };
-
-        let savedResponse;
-
-if (updatedChat.id.startsWith("draft-")) {
-  // Create a new conversation with its initial messages.
-  savedResponse = await api.post(
-    "/conversations",
-    {
-      title: completedChat.title,
-      messages: completedChat.messages,
-    },
-    { headers }
-  );
-} else {
-  // Send only the two new messages to save mobile data.
-  savedResponse = await api.post(
-    `/conversations/${updatedChat.id}/messages`,
-    {
-      title: completedChat.title,
-      messages: completedChat.messages.slice(-2),
-    },
-    { headers }
-  );
-}
-
-if (activeRequestRef.current !== requestId) return;
-
-const savedConversation = savedResponse.data.conversation;
-
-const savedChat = {
-  ...completedChat,
-  id: savedConversation._id || updatedChat.id,
-  title: savedConversation.title || completedChat.title,
-  updatedAt: savedConversation.updatedAt || completedChat.updatedAt,
-};
-
-setChats((previous) =>
-  previous.map((chat) =>
-    chat.id === updatedChat.id ? savedChat : chat
-  )
-);
-
-setActiveChatId((currentId) =>
-  currentId === updatedChat.id ? savedChat.id : currentId
-);
-
-        } catch (saveError) {
-          console.error("Saving conversation error:", saveError);
-
-          setError(
-            "Your AI response was received, but the conversation could not be saved. Please try again."
-          );
-        }
-      }
 
       // Update guest question count.
       if (isGuest) {
@@ -464,7 +699,10 @@ setActiveChatId((currentId) =>
         return;
       }
 
-      console.error("Chat error:", err);
+      console.error(
+        "Health guidance request failed:",
+        err.response?.status || err.message
+      );
 
       if (err.response?.data?.code === "GUEST_LIMIT_REACHED") {
         setGuestQuestionsRemaining(0);
@@ -493,6 +731,15 @@ setActiveChatId((currentId) =>
   const filteredChats = chats.filter((chat) =>
     chat.title.toLowerCase().includes(search.toLowerCase())
   );
+  const assistantStatus = !isOnline
+    ? "Offline guidance"
+    : usedOfflineGuide
+      ? "Local health guide"
+      : pendingSyncCount > 0
+        ? `${pendingSyncCount} change${
+            pendingSyncCount === 1 ? "" : "s"
+          } waiting to sync`
+        : "Health assistant";
 
   return (
     <div className="hb-app">
@@ -714,8 +961,12 @@ setActiveChatId((currentId) =>
           </div>
 
           <div className="hb-topbar-right">
-            <span className="hb-online-dot" />
-            <span>Health assistant</span>
+            <span
+              className={`hb-online-dot ${
+                isOnline ? "" : "hb-offline-dot"
+              }`}
+            />
+            <span>{assistantStatus}</span>
           </div>
 
         </header>

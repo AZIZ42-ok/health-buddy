@@ -295,6 +295,10 @@
   border-radius: 50%;
 }
 
+.hb-offline-dot {
+  background: #dc8b37;
+}
+
 .hb-menu-button,
 .hb-mobile-brand {
   display: none;

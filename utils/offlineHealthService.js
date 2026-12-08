@@ -1336,6 +1336,95 @@ Persistent tooth pain or swelling should be assessed by a dentist.
 Facial or neck swelling accompanied by difficulty breathing or swallowing is an emergency. Seek immediate medical attention.
 `,
   },
+  {
+    keywords: ["minor cut", "small cut", "wound care", "scrape", "graze", "minor wound"],
+    answer: `
+## Minor cuts and scrapes
+
+For a small, shallow wound:
+
+- Wash your hands, then rinse the wound gently with clean running water.
+- Apply steady pressure with clean cloth or gauze if it is bleeding.
+- Cover it with a clean dressing and change the dressing if it gets wet or dirty.
+- Avoid putting harsh chemicals into the wound.
+
+Get medical advice for a deep or gaping wound, an animal or human bite, a dirty puncture, or a wound that may need tetanus protection. Increasing redness, warmth, swelling, pus or fever can indicate infection and should be assessed.
+
+Heavy bleeding that does not stop with firm pressure is an emergency.
+`,
+  },
+  {
+    keywords: ["burn", "burned", "burnt", "scald", "sunburn"],
+    answer: `
+## Burns
+
+For a small, recent heat burn, cool the area under cool running water. Remove nearby jewellery or clothing only if it is not stuck to the skin. Cover loosely with a clean, non-fluffy dressing.
+
+- Do not use ice, butter, toothpaste or creams on a fresh burn.
+- Do not break blisters or pull away skin that is stuck.
+- Seek medical assessment for burns that are large, deep, blistering, or on the face, hands, feet, genitals or a major joint.
+- Chemical and electrical burns need urgent medical assessment.
+
+Severe burns or burns affecting breathing require emergency help.
+`,
+  },
+  {
+    keywords: ["vomiting", "throwing up", "nausea", "feeling sick"],
+    answer: `
+## Nausea and vomiting
+
+Nausea and vomiting can have many causes and cannot be diagnosed from symptoms alone.
+
+- Take small, frequent sips of safe fluids. Oral rehydration solution can help replace fluid and salts; prepare it exactly as directed on the packet.
+- When you can eat, try small portions of simple foods.
+- Wash your hands and avoid preparing food for others while you are unwell.
+
+Seek medical advice if vomiting continues, you cannot keep fluids down, or you are concerned about a child, older adult or someone with a long-term condition.
+
+Blood or green vomit, severe abdominal pain, confusion, fainting or signs of severe dehydration need urgent medical attention.
+`,
+  },
+  {
+    keywords: ["sore throat", "throat pain", "painful swallowing", "scratchy throat"],
+    answer: `
+## Sore throat
+
+Most sore throats improve with time, but the cause cannot be confirmed from symptoms alone.
+
+- Rest and drink fluids.
+- Warm drinks may soothe the throat.
+- Adults and older children who can gargle safely may try warm salt water, but should spit it out.
+- Avoid smoking and smoky environments.
+
+Antibiotics do not help viral infections and should only be used when prescribed by a healthcare professional.
+
+Seek medical assessment for a persistent or worsening sore throat, high fever, rash or difficulty swallowing. Trouble breathing, inability to swallow saliva or rapid swelling requires emergency help.
+`,
+  },
+  {
+    keywords: [
+      "back pain",
+      "lower back pain",
+      "lower back hurts",
+      "my back hurts",
+      "back hurts",
+      "backache",
+      "back strain",
+    ],
+    answer: `
+## Back pain
+
+Back pain can have many causes and usually cannot be diagnosed from a message.
+
+- Keep gently active as you are able; prolonged bed rest may make recovery harder.
+- Avoid heavy lifting or movements that clearly worsen the pain.
+- Ask a healthcare professional or pharmacist before using pain medicines, especially if you have other conditions, take other medicines, or are pregnant.
+
+Arrange medical advice if pain is severe, follows an injury, persists, or comes with fever or unexplained weight loss.
+
+New leg weakness, numbness around the groin, or loss of bladder or bowel control needs emergency assessment.
+`,
+  },
 
 ];
 

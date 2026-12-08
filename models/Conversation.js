@@ -32,6 +32,11 @@ const conversationSchema = new mongoose.Schema(
       maxlength: 100,
       default: "New conversation",
     },
+    clientId: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+    },
     messages: {
       type: [messageSchema],
       default: [],
@@ -41,6 +46,13 @@ const conversationSchema = new mongoose.Schema(
 );
 
 conversationSchema.index({ user: 1, updatedAt: -1 });
+conversationSchema.index(
+  { user: 1, clientId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { clientId: { $type: "string" } },
+  }
+);
 
 const Conversation = mongoose.model(
   "Conversation",

@@ -185,11 +185,16 @@ const [countrySaved, setCountrySaved] = useState(false);
   };
 
   const saveLanguage = () => {
-    let existingSettings = {};
+    let existingSettings;
 
     try {
+      const savedSettings = JSON.parse(
+        localStorage.getItem("healthyBuddySettings")
+      );
       existingSettings =
-        JSON.parse(localStorage.getItem("healthyBuddySettings")) || {};
+        savedSettings && typeof savedSettings === "object"
+          ? savedSettings
+          : {};
     } catch {
       existingSettings = {};
     }
@@ -207,11 +212,16 @@ const [countrySaved, setCountrySaved] = useState(false);
   };
 
   const saveCountry = () => {
-  let existingSettings = {};
+  let existingSettings;
 
   try {
+    const savedSettings = JSON.parse(
+      localStorage.getItem("healthyBuddySettings")
+    );
     existingSettings =
-      JSON.parse(localStorage.getItem("healthyBuddySettings")) || {};
+      savedSettings && typeof savedSettings === "object"
+        ? savedSettings
+        : {};
   } catch {
     existingSettings = {};
   }

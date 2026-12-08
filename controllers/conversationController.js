@@ -40,7 +40,8 @@ export const getConversations = async (req, res) => {
 // CREATE a conversation
 export const createConversation = async (req, res) => {
   try {
-    const { title, messages } = req.body;
+    const { title, messages } = req.body || {};
+    const clientId = req.body?.clientId;
 
     if (!validateMessages(messages || [])) {
       return res.status(400).json({
@@ -49,16 +50,61 @@ export const createConversation = async (req, res) => {
       });
     }
 
-    const conversation = await Conversation.create({
-      user: req.userId,
-      title:
-        typeof title === "string" && title.trim()
-          ? title.trim().slice(0, 100)
-          : "New conversation",
-      messages: messages || [],
-    });
+    if (
+      clientId !== undefined &&
+      (typeof clientId !== "string" ||
+        !/^draft-[a-zA-Z0-9-]{1,94}$/.test(clientId))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid client conversation ID.",
+      });
+    }
 
-    return res.status(201).json({
+    if (clientId) {
+      const existingConversation = await Conversation.findOne({
+        user: req.userId,
+        clientId,
+      });
+
+      if (existingConversation) {
+        return res.status(200).json({
+          success: true,
+          conversation: existingConversation,
+        });
+      }
+    }
+
+    let conversation;
+    let created = true;
+
+    try {
+      conversation = await Conversation.create({
+        user: req.userId,
+        clientId,
+        title:
+          typeof title === "string" && title.trim()
+            ? title.trim().slice(0, 100)
+            : "New conversation",
+        messages: messages || [],
+      });
+    } catch (error) {
+      if (error.code !== 11000 || !clientId) {
+        throw error;
+      }
+
+      created = false;
+      conversation = await Conversation.findOne({
+        user: req.userId,
+        clientId,
+      });
+
+      if (!conversation) {
+        throw error;
+      }
+    }
+
+    return res.status(created ? 201 : 200).json({
       success: true,
       conversation,
     });

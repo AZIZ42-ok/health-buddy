@@ -148,7 +148,8 @@ const country = supportedCountries.includes(requestedCountry)
         answerSource = "offline";
       } else {
         throw new Error(
-          "This question is not available in the offline knowledge base. Please connect to the internet and try again."
+          "This question is not available in the offline knowledge base. Please connect to the internet and try again.",
+          { cause: onlineError }
         );
       }
     }
