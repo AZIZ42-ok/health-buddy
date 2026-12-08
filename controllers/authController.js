@@ -457,8 +457,6 @@ export const forgotPassword = async (req, res) => {
       emailVerified: true,
     });
 
-    console.log("Password reset account found:", Boolean(user));
-
     // Always return the same response to prevent revealing registered emails.
     const message =
       "If an account exists with that email, a password reset link will be sent.";
@@ -479,13 +477,7 @@ export const forgotPassword = async (req, res) => {
     });
 
     try {
-      
-      console.log("Reset email recipient:", user.email);
-
-const emailInfo = await sendPasswordResetEmail(user.email, token);
-
-console.log("Reset email sending completed:", emailInfo);
-
+      await sendPasswordResetEmail(user.email, token);
     } catch (emailError) {
       await PasswordResetToken.deleteOne({ tokenHash });
       throw emailError;

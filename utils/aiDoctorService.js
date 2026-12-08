@@ -287,15 +287,6 @@ const emergencyWarningPreviouslyGiven = messages.some(
     )
 );
 
-console.log("HEALTH BUDDY TRACKING:", {
-  safetyQuestionState,
-  emergencyWarningPreviouslyGiven,
-  messageCount: messages.length,
-});
-
-
-
-
 const safetyContext = `
 SAFETY QUESTION TRACKING:
 

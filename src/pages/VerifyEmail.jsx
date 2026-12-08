@@ -10,9 +10,6 @@ function VerifyEmail() {
   const token = searchParams.get("token");
 
 const handleVerify = async () => {
-  console.log("Verify button clicked");
-  console.log("Verification token:", token);
-
   if (!token) {
     setMessage("Verification token is missing.");
     return;
@@ -24,12 +21,13 @@ const handleVerify = async () => {
   try {
     const { data } = await api.post("/auth/verify-email", { token });
 
-    console.log("Verification response:", data);
-
     setVerified(true);
     setMessage(data.message);
   } catch (err) {
-    console.error("Verification error:", err);
+    console.error(
+      "Email verification failed:",
+      err.response?.status || err.message
+    );
 
     setMessage(
       err.response?.data?.message ||
