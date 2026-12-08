@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from "react-router-dom";
+
 import Signup from "../pages/Signup";
 import Login from "../pages/Login";
 import ForgotPassword from "../pages/ForgotPassword";
@@ -9,48 +10,47 @@ import Portal from "../pages/Portal";
 import AboutUs from "../pages/aboutUs";
 import Settings from "../pages/settings";
 import VerifyEmail from "../pages/VerifyEmail";
+
 import { getAuthItem } from "../auth";
 
-// Every page in the app is listed here.
-// protected: true  -> only logged-in users can open it
-const routes = [
-  { path: "/", element: <Navigate to="/landing" replace /> },
-  { path: "/landing", element: <Landing /> },
-  { path: "/portal", element: <Portal /> },
-  { path: "/login", element: <Login /> },
-  { path: "/forgot-password", element: <ForgotPassword /> },
-  { path: "/reset-password", element: <ResetPassword /> },
-  { path: "/signup", element: <Signup /> },
-  { path: "/verify-email", element: <VerifyEmail /> },
-  { path: "/dashboard", element: <Dashboard />, protected: true },
-  { path: "/about", element: <AboutUs /> },
-  { path: "/settings", element: <Settings />, protected: true }
-  
-];
+function ProtectedSettings() {
+  const isLoggedIn = !!getAuthItem("token");
+
+  return isLoggedIn ? (
+    <Settings />
+  ) : (
+    <Navigate to="/login" replace />
+  );
+}
 
 function AppRoutes() {
-  const isLoggedIn = !!getAuthItem("token");
+  
 
   return (
     <Routes>
-      {routes.map(({ path, element, protected: needsLogin }) => (
-        <Route
-          key={path}
-          path={path}
-          element={
-            needsLogin && !isLoggedIn ? (
-              <Navigate to="/login" replace />
-            ) : (
-              element
-            )
-          }
-        />
-      ))}
-      {/* Any unknown address goes back to the start */}
+      <Route path="/" element={<Navigate to="/landing" replace />} />
+      <Route path="/landing" element={<Landing />} />
+      <Route path="/portal" element={<Portal />} />
+
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
+
+      {/* Public diagnosis dashboard */}
+      <Route path="/dashboard" element={<Dashboard />} />
+
+      {/* Protected pages */}
+     <Route
+  path="/settings"
+  element={<ProtectedSettings />}
+/>
+      <Route path="/about" element={<AboutUs />} />
+
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
 
 export default AppRoutes;
-  

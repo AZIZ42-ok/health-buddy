@@ -2776,3 +2776,26 @@ body {
     width: 100%;
   }
 }
+
+/* =================================
+   HEALTH BUDDY GLOBAL DARK MODE
+================================= */
+
+html[data-theme="dark"],
+html[data-theme="dark"] body,
+html[data-theme="dark"] #root {
+  min-height: 100%;
+  background: #111a17;
+  color: #e5eee9;
+}
+
+html[data-theme="light"] body {
+  background: linear-gradient(135deg, #d9f99d 0%, #5eead4 50%, #38bdf8 100%);
+  color: #134e4a;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  color-scheme: dark;
+}

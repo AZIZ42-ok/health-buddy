@@ -66,14 +66,17 @@ function Login() {
       // Clear previous authentication storage
       localStorage.removeItem("token");
       localStorage.removeItem("name");
+      localStorage.removeItem("email");
       sessionStorage.removeItem("token");
       sessionStorage.removeItem("name");
+      sessionStorage.removeItem("email");
 
       // Save credentials according to remember-me preference
       const storage = rememberMe ? localStorage : sessionStorage;
 
       storage.setItem("token", data.token);
       storage.setItem("name", data.name || "");
+      storage.setItem("email", data.email || form.email.trim());
 
       navigate("/dashboard", { replace: true });
 

@@ -1,4 +1,6 @@
+import aiDoctorRoutes from "./routes/aiDoctorRoutes.js";
 import "dotenv/config";
+import conversationRoutes from "./routes/conversationRoutes.js";
 import cors from "cors";
 import express from "express";
 import dns from "node:dns";
@@ -35,6 +37,8 @@ app.get("/", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/ai-doctor", aiDoctorRoutes);
+app.use("/api/conversations", conversationRoutes);
 
 // Configure JWT secret
 const configureJwtSecret = async () => {
